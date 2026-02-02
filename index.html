@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entorno VR 3D</title>
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@r128/examples/js/loaders/STLLoader.js"></script>
+    <script>
+        // Registrar componente para cargar STL
+        AFRAME.registerComponent('stl-model', {
+            schema: {
+                src: { type: 'string' },
+                scale: { type: 'number', default: 1 }
+            },
+            init: function() {
+                const mesh = this.el.getObject3D('mesh');
+                const src = this.data.src;
+                const scale = this.data.scale;
+                
+                const loader = new THREE.STLLoader();
+                loader.load(src, (geometry) => {
+                    geometry.computeVertexNormals();
+                    geometry.center();
+                    const material = new THREE.MeshStandardMaterial({ 
+                        color: 0xff6b6b,
+                        metalness: 0.3,
+                        roughness: 0.7
+                    });
+                    const mesh = new THREE.Mesh(geometry, material);
+                    mesh.scale.multiplyScalar(scale);
+                    this.el.setObject3D('mesh', mesh);
+                });
+            }
+        });
+    </script>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+        }
+        #info {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: white;
+            font-family: Arial, sans-serif;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 5px;
+            font-size: 14px;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div id="info">
+        <h3>Entorno VR 100m x 100m</h3>
+        <p>Usa tu headset VR o controles para explorar</p>
+    </div>
+
+    <a-scene background="color: #87CEEB">
+        <!-- Cámara VR -->
+        <a-camera position="0 1.6 0" user-height="0"></a-camera>
+
+        <!-- Iluminación -->
+        <a-light type="directional" color="white" intensity="1" position="5 10 5"></a-light>
+        <a-light type="ambient" color="white" intensity="0.6"></a-light>
+
+        <!-- Plano principal 100m x 100m -->
+        <a-plane
+            id="main-ground"
+            position="0 0 0"
+            rotation="-90 0 0"
+            width="100"
+            height="100"
+            color="#2d5016"
+            material="side: double"
+        ></a-plane>
+
+        <!-- Grid visual en el plano -->
+        <a-plane
+            position="0 0.01 0"
+            rotation="-90 0 0"
+            width="100"
+            height="100"
+            material="src: url(data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><defs><pattern id='grid' width='10' height='10' patternUnits='userSpaceOnUse'><path d='M 10 0 L 0 0 0 10' fill='none' stroke='rgba(255,255,255,0.2)' stroke-width='0.5'/></pattern></defs><rect width='100' height='100' fill='%232d5016'/><rect width='100' height='100' fill='url(%23grid)'/></svg>); repeat: 10 10;"
+        ></a-plane>
+
+        <!-- Cúpula del cielo (Sky Sphere) -->
+        <a-sky
+            id="sky"
+            color="#87CEEB"
+            material="side: back"
+        ></a-sky>
+
+        <!-- Modelo GLB en la cima del plano -->
+        <a-entity
+            id="glb-model"
+            gltf-model="url(./chibi_coven_morgana.glb)"
+            position="20 1 0"
+            scale="0.03 0.03 0.03"
+            animation="property: rotation; to: 0 360 0; dur: 8000; easing: linear; loop: true"
+        ></a-entity>
+
+        <!-- Modelo STL en otra ubicación -->
+        <a-entity
+            id="stl-model"
+            stl-model="src: url(./chibi_coven_morgana.stl); scale: 1"
+            position="-20 1 0"
+            rotation="0 45 0"
+        ></a-entity>
+
+        <!-- Modelo GLB adicional con animación diferente -->
+        <a-entity
+            id="glb-model-2"
+            gltf-model="url(./chibi_coven_morgana.glb)"
+            position="0 1 20"
+            scale="0.03 0.03 0.03"
+            animation="property: position; to: 0 2 20; dur: 2000; easing: easeInOutQuad; dir: alternate; loop: true"
+        ></a-entity>
+
+        <!-- Objetos de referencia para escala -->
+        <a-box
+            position="0 0.5 -30"
+            width="5"
+            height="5"
+            depth="5"
+            color="#ff9999"
+            opacity="0.7"
+        ></a-box>
+
+        <a-sphere
+            position="30 0.5 30"
+            radius="2.5"
+            color="#99ccff"
+            opacity="0.7"
+        ></a-sphere>
+
+        <a-cylinder
+            position="-30 0.5 -30"
+            radius="2.5"
+            height="5"
+            color="#99ff99"
+            opacity="0.7"
+        ></a-cylinder>
+
+        <!-- Muros invisibles en los bordes para evitar salir del plano -->
+        <a-plane
+            position="0 5 -50"
+            width="100"
+            height="10"
+            color="red"
+            opacity="0"
+            material="side: double"
+        ></a-plane>
+        <a-plane
+            position="0 5 50"
+            width="100"
+            height="10"
+            color="red"
+            opacity="0"
+            material="side: double"
+        ></a-plane>
+        <a-plane
+            position="-50 5 0"
+            rotation="0 90 0"
+            width="100"
+            height="10"
+            color="red"
+            opacity="0"
+            material="side: double"
+        ></a-plane>
+        <a-plane
+            position="50 5 0"
+            rotation="0 90 0"
+            width="100"
+            height="10"
+            color="red"
+            opacity="0"
+            material="side: double"
+        ></a-plane>
+    </a-scene>
+
+    <script>
+        // Script para información adicional
+        console.log("Entorno VR cargado correctamente");
+        console.log("Dimensiones del plano: 100m x 100m");
+        console.log("Posición GLB (chibi_coven_morgana.glb): 20, 1, 0");
+        console.log("Posición STL (convertido): -20, 1, 0");
+    </script>
+</body>
+</html>

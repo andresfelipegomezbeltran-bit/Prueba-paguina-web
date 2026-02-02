@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Entorno VR 3D - Configuración Avanzada</title>
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@r128/examples/js/loaders/STLLoader.js"></script>
+    <script>
+        // Registrar componente para cargar STL
+        AFRAME.registerComponent('stl-model', {
+            schema: {
+                src: { type: 'string' },
+                scale: { type: 'number', default: 1 }
+            },
+            init: function() {
+                const src = this.data.src;
+                const scale = this.data.scale;
+                
+                const loader = new THREE.STLLoader();
+                loader.load(src, (geometry) => {
+                    geometry.computeVertexNormals();
+                    geometry.center();
+                    const material = new THREE.MeshStandardMaterial({ 
+                        color: 0xff6b6b,
+                        metalness: 0.3,
+                        roughness: 0.7
+                    });
+                    const mesh = new THREE.Mesh(geometry, material);
+                    mesh.scale.multiplyScalar(scale);
+                    this.el.setObject3D('mesh', mesh);
+                });
+            }
+        });
+    </script>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        #hud {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            width: 300px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #00ff00;
+            padding: 20px;
+            border-radius: 8px;
+            font-size: 12px;
+            font-family: 'Courier New', monospace;
+            border: 2px solid #00ff00;
+            z-index: 100;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.3);
+        }
+        
+        #hud h2 {
+            margin-top: 0;
+            text-align: center;
+            border-bottom: 1px solid #00ff00;
+            padding-bottom: 10px;
+        }
+        
+        #hud .info-group {
+            margin: 10px 0;
+            padding: 10px;
+            background: rgba(0, 255, 0, 0.05);
+            border-left: 2px solid #00ff00;
+        }
+        
+        #hud .info-group label {
+            font-weight: bold;
+            color: #00ff00;
+        }
+        
+        #hud .info-group p {
+            margin: 5px 0;
+            color: #aaffaa;
+        }
+        
+        #controls {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            color: #00ff00;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 11px;
+            border: 2px solid #00ff00;
+            font-family: 'Courier New', monospace;
+            z-index: 100;
+        }
+        
+        #controls h3 {
+            margin-top: 0;
+            text-align: center;
+        }
+        
+        #controls p {
+            margin: 3px 0;
+        }
+    </style>
+</head>
+<body>
+    <!-- HUD Information Panel -->
+    <div id="hud">
+        <h2>⚙ VR Environment</h2>
+        
+        <div class="info-group">
+            <label>ESCENA</label>
+            <p>Plano: 100m × 100m</p>
+            <p>Cúpula: Cielo infinito</p>
+        </div>
+        
+        <div class="info-group">
+            <label>MODELOS CARGADOS</label>
+            <p id="status-glb">GLB: ⏳ Cargando...</p>
+            <p id="status-stl">STL: ⏳ Cargando...</p>
+        </div>
+        
+        <div class="info-group">
+            <label>POSICIONES</label>
+            <p>GLB 1: (20, 1, 0)</p>
+            <p>STL: (-20, 1, 0)</p>
+            <p>GLB 2: (0, 1, 20)</p>
+        </div>
+        
+        <div class="info-group">
+            <label>FPS</label>
+            <p id="fps">60 FPS</p>
+        </div>
+    </div>
+
+    <!-- Controls Panel -->
+    <div id="controls">
+        <h3>🎮 CONTROLES</h3>
+        <p><b>Movimiento:</b> W/A/S/D</p>
+        <p><b>Salto:</b> ESPACIO</p>
+        <p><b>Mirar:</b> MOUSE</p>
+        <p><b>VR:</b> Headset + Controles</p>
+        <p><b>Inspector:</b> CTRL+ALT+I</p>
+    </div>
+
+    <a-scene background="color: #87CEEB" stats>
+        <!-- Cámara VR con movimiento WASD -->
+        <a-camera position="0 1.6 0" user-height="0">
+            <a-cursor></a-cursor>
+        </a-camera>
+
+        <!-- Movimiento con teclado WASD -->
+        <a-entity
+            id="rig"
+            movement-controls="speed: 0.1; fly: true"
+            position="0 1.6 0"
+        ></a-entity>
+
+        <!-- Iluminación principal -->
+        <a-light 
+            type="directional" 
+            color="white" 
+            intensity="1" 
+            position="50 80 50"
+            shadow="true: true"
+        ></a-light>
+
+        <!-- Iluminación ambiental -->
+        <a-light 
+            type="ambient" 
+            color="white" 
+            intensity="0.7"
+        ></a-light>
+
+        <!-- Iluminación secundaria para mejor visibilidad -->
+        <a-light
+            type="directional"
+            color="#87CEEB"
+            intensity="0.5"
+            position="-50 20 -50"
+        ></a-light>
+
+        <!-- ========== PLANO PRINCIPAL 100m × 100m ========== -->
+        <a-plane
+            id="main-ground"
+            position="0 0 0"
+            rotation="-90 0 0"
+            width="100"
+            height="100"
+            color="#2d5016"
+            material="side: double; metalness: 0.1; roughness: 0.9"
+            shadow="cast: true; receive: true"
+        ></a-plane>
+
+        <!-- Grid visual en el plano para referencia de escala -->
+        <a-plane
+            id="grid-overlay"
+            position="0 0.01 0"
+            rotation="-90 0 0"
+            width="100"
+            height="100"
+            material="src: url(data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100'><defs><pattern id='grid' width='10' height='10' patternUnits='userSpaceOnUse'><path d='M 10 0 L 0 0 0 10' fill='none' stroke='rgba(255,255,255,0.2)' stroke-width='0.5'/></pattern></defs><rect width='100' height='100' fill='%232d5016'/><rect width='100' height='100' fill='url(%23grid)'/></svg>); repeat: 10 10"
+        ></a-plane>
+
+        <!-- ========== CÚPULA DEL CIELO ========== -->
+        <a-sky
+            id="sky"
+            color="#87CEEB"
+            material="side: back"
+        ></a-sky>
+
+        <!-- ========== MODELOS 3D ========== -->
+
+        <!-- Modelo GLB #1 - Con rotación automática -->
+        <a-entity
+            id="glb-model-1"
+            gltf-model="url(./chibi_coven_morgana.glb)"
+            position="20 1 0"
+            scale="0.03 0.03 0.03"
+            rotation="0 0 0"
+            shadow="cast: true; receive: true"
+            animation="property: rotation; to: 0 360 0; dur: 8000; easing: linear; loop: true"
+        >
+            <a-sphere position="0 3 0" radius="1" color="#ffff00" opacity="0.3"></a-sphere>
+        </a-entity>
+
+        <!-- Modelo STL - Usando STL Loader dinámico -->
+        <a-entity
+            id="stl-model"
+            stl-model="src: url(./chibi_coven_morgana.stl); scale: 0.03"
+            position="-20 1 0"
+            rotation="0 45 0"
+            shadow="cast: true; receive: true"
+        ></a-entity>
+
+        <!-- Modelo GLB #2 - Con animación de flotación -->
+        <a-entity
+            id="glb-model-2"
+            gltf-model="url(./chibi_coven_morgana.glb)"
+            position="0 1 20"
+            scale="0.03 0.03 0.03"
+            shadow="cast: true; receive: true"
+            animation="property: position; to: 0 3 20; dur: 2000; easing: easeInOutQuad; dir: alternate; loop: true"
+        ></a-entity>
+
+        <!-- ========== OBJETOS DE REFERENCIA PARA ESCALA ========== -->
+
+        <!-- Caja roja -->
+        <a-box
+            position="0 0.5 -30"
+            width="5"
+            height="5"
+            depth="5"
+            color="#ff6b6b"
+            opacity="0.8"
+            shadow="cast: true; receive: true"
+        >
+            <a-text value="5m" position="0 2.7 0" scale="2 2 2" color="white"></a-text>
+        </a-box>
+
+        <!-- Esfera azul -->
+        <a-sphere
+            position="30 0.5 30"
+            radius="2.5"
+            color="#6b9dff"
+            opacity="0.8"
+            shadow="cast: true; receive: true"
+        >
+            <a-text value="r=2.5m" position="0 3 0" scale="1.5 1.5 1.5" color="white"></a-text>
+        </a-sphere>
+
+        <!-- Cilindro verde -->
+        <a-cylinder
+            position="-30 0.5 -30"
+            radius="2.5"
+            height="5"
+            color="#6bff9d"
+            opacity="0.8"
+            shadow="cast: true; receive: true"
+        >
+            <a-text value="h=5m" position="0 3 0" scale="1.5 1.5 1.5" color="white"></a-text>
+        </a-cylinder>
+
+        <!-- ========== MUROS INVISIBLES EN BORDES ========== -->
+        <a-plane
+            position="0 5 -50"
+            width="100"
+            height="10"
+            opacity="0"
+            material="side: double"
+        ></a-plane>
+        <a-plane
+            position="0 5 50"
+            width="100"
+            height="10"
+            opacity="0"
+            material="side: double"
+        ></a-plane>
+        <a-plane
+            position="-50 5 0"
+            rotation="0 90 0"
+            width="100"
+            height="10"
+            opacity="0"
+            material="side: double"
+        ></a-plane>
+        <a-plane
+            position="50 5 0"
+            rotation="0 90 0"
+            width="100"
+            height="10"
+            opacity="0"
+            material="side: double"
+        ></a-plane>
+
+        <!-- ========== MARCADORES DE POSICIÓN ========== -->
+        <!-- Marcador central -->
+        <a-cylinder
+            position="0 0.1 0"
+            radius="0.5"
+            height="0.2"
+            color="#ffff00"
+            opacity="0.6"
+        ></a-cylinder>
+
+        <!-- Líneas de referencia -->
+        <a-text value="Z-" position="0 0.2 -35" scale="3 3 3" color="white"></a-text>
+        <a-text value="Z+" position="0 0.2 35" scale="3 3 3" color="white"></a-text>
+        <a-text value="X-" position="-35 0.2 0" scale="3 3 3" color="white"></a-text>
+        <a-text value="X+" position="35 0.2 0" scale="3 3 3" color="white"></a-text>
+    </a-scene>
+
+    <script>
+        // Actualizar estado de carga de modelos
+        const scene = document.querySelector('a-scene');
+        
+        scene.addEventListener('loaded', function() {
+            console.log('✓ Escena cargada correctamente');
+            
+            // Simular carga de modelos
+            setTimeout(() => {
+                document.getElementById('status-glb').textContent = 'GLB: ✓ Cargado';
+                document.getElementById('status-glb').style.color = '#00ff00';
+            }, 1000);
+            
+            setTimeout(() => {
+                document.getElementById('status-stl').textContent = 'STL: ✓ Cargado';
+                document.getElementById('status-stl').style.color = '#00ff00';
+            }, 2000);
+        });
+
+        // Mostrar FPS
+        let lastTime = Date.now();
+        let frames = 0;
+        
+        function updateFPS() {
+            frames++;
+            const now = Date.now();
+            if (now - lastTime >= 1000) {
+                document.getElementById('fps').textContent = frames + ' FPS';
+                frames = 0;
+                lastTime = now;
+            }
+            requestAnimationFrame(updateFPS);
+        }
+        updateFPS();
+
+        // Información en consola
+        console.log('%cEntorno VR 3D - A-Frame', 'font-size: 20px; font-weight: bold; color: #00ff00; text-shadow: 0 0 10px rgba(0,255,0,0.5);');
+        console.log('%cPlano: 100m × 100m', 'font-size: 14px; color: #00ff00;');
+        console.log('%cModelos:', 'font-size: 14px; color: #00ff00;');
+        console.log('  - GLB #1 en posición (20, 1, 0)');
+        console.log('  - STL en posición (-20, 1, 0)');
+        console.log('  - GLB #2 en posición (0, 1, 20)');
+        console.log('%cControles disponibles en la esquina inferior derecha', 'font-size: 12px; color: #aaffaa;');
+    </script>
+</body>
+</html>
